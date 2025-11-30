@@ -32,6 +32,8 @@ export class MessagesBase {
   protected readonly _names?: Names;
   private _remarkable: Remarkable;
   private readonly _onMessage?: (message: MessageContentI, isHistory: boolean) => void;
+  private _scrollSpacer?: HTMLElement;
+  private _initialSpacerHeight = 0;
 
   constructor(deepChat: DeepChat) {
     this.elementRef = MessagesBase.createContainerElement();
@@ -81,8 +83,27 @@ export class MessagesBase {
 
   protected createAndAppendNewMessageElement(text: string, role: string) {
     const messageElements = this.createNewMessageElement(text, role);
-    this.elementRef.appendChild(messageElements.outerContainer);
-    setTimeout(() => ElementUtils.scrollToBottom(this.elementRef)); // timeout neeed when bubble font is large
+
+    // Use helper to append before spacer (keeps spacer at end)
+    this.appendMessageBeforeSpacer(messageElements.outerContainer);
+
+    if (role === MessageUtils.USER_ROLE) {
+      // Remove any previous spacer before adding new one
+      this.removeScrollSpacer();
+
+      // Add spacer at the very end (after all messages)
+      this.addScrollSpacerAfterMessage();
+    }
+
+    setTimeout(() => {
+      if (role === MessageUtils.USER_ROLE) {
+        // Scroll to show user message at top of viewport
+        ElementUtils.scrollToElement(this.elementRef, messageElements.outerContainer);
+      } else {
+        // For AI messages: scroll to bottom as usual
+        ElementUtils.scrollToBottom(this.elementRef);
+      }
+    }); // timeout needed when bubble font is large
     return messageElements;
   }
 
@@ -224,5 +245,62 @@ export class MessagesBase {
     this.textElementsToText.forEach((elementToText) => {
       this.renderText(elementToText[0].bubbleElement, elementToText[1]);
     });
+  }
+
+  private createScrollSpacer(): HTMLElement {
+    const spacer = document.createElement('div');
+    spacer.id = 'scroll-spacer';
+    spacer.style.height = '0px';
+    spacer.style.pointerEvents = 'none';
+    spacer.style.flexShrink = '0';
+    return spacer;
+  }
+
+  private addScrollSpacerAfterMessage() {
+    // Create spacer if it doesn't exist
+    if (!this._scrollSpacer) {
+      this._scrollSpacer = this.createScrollSpacer();
+    }
+
+    // Calculate spacer height: viewport height minus some padding
+    // This creates scroll room for user message to appear at top
+    const viewportHeight = this.elementRef.clientHeight;
+    const spacerHeight = Math.max(0, viewportHeight - 100);
+
+    this._scrollSpacer.style.height = `${spacerHeight}px`;
+    this._initialSpacerHeight = spacerHeight;
+
+    // Append spacer at the end (below user message)
+    this.elementRef.appendChild(this._scrollSpacer);
+  }
+
+  public adjustSpacerForStreamingMessage(aiMessageElement: HTMLElement) {
+    if (!this._scrollSpacer || this._initialSpacerHeight === 0) return;
+
+    // Calculate how much the AI message has grown
+    const aiMessageHeight = aiMessageElement.offsetHeight;
+
+    // Reduce spacer by the amount AI has grown
+    // This keeps total height constant = no content shift!
+    const newSpacerHeight = Math.max(0, this._initialSpacerHeight - aiMessageHeight);
+    this._scrollSpacer.style.height = `${newSpacerHeight}px`;
+  }
+
+  protected removeScrollSpacer() {
+    if (this._scrollSpacer) {
+      this._scrollSpacer.remove();
+      this._scrollSpacer = undefined;
+      this._initialSpacerHeight = 0;
+    }
+  }
+
+  public appendMessageBeforeSpacer(messageElement: HTMLElement) {
+    // If spacer exists, insert message BEFORE it to keep spacer at the end
+    // Otherwise append normally
+    if (this._scrollSpacer && this._scrollSpacer.parentNode === this.elementRef) {
+      this.elementRef.insertBefore(messageElement, this._scrollSpacer);
+    } else {
+      this.elementRef.appendChild(messageElement);
+    }
   }
 }

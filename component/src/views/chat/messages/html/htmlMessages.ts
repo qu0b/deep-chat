@@ -7,7 +7,7 @@ import {HTMLUtils} from './htmlUtils';
 
 export class HTMLMessages {
   private static addElement(messages: MessagesBase, outerElement: HTMLElement) {
-    messages.elementRef.appendChild(outerElement);
+    messages.appendMessageBeforeSpacer(outerElement);
     messages.elementRef.scrollTop = messages.elementRef.scrollHeight;
   }
 

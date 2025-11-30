@@ -12,7 +12,7 @@ export class FileMessageUtils {
     if (styles === 'loading') return;
     messages.applyCustomStyles(elements, role, true, messages.messageStyles?.[styles]);
     if (!isTop) {
-      messages.elementRef.appendChild(elements.outerContainer);
+      messages.appendMessageBeforeSpacer(elements.outerContainer);
       messages.elementRef.scrollTop = messages.elementRef.scrollHeight;
     }
   }

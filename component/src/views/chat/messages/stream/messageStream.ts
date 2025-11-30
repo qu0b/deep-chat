@@ -42,6 +42,12 @@ export class MessageStream {
     } else {
       this.updateBasedOnType(content, streamType, this._elements?.bubbleElement as HTMLElement, response?.overwrite);
     }
+
+    // Adjust spacer as AI message grows to prevent content shift
+    if (this._elements?.outerContainer) {
+      (this._messages as any).adjustSpacerForStreamingMessage?.(this._elements.outerContainer);
+    }
+
     if (isScrollbarAtBottomOfElement) ElementUtils.scrollToBottom(this._messages.elementRef);
   }
 

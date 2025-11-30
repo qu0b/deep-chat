@@ -1,5 +1,6 @@
 #messages {
   overflow: auto;
+  overscroll-behavior-y: contain;
 }
 
 .outer-message-container:last-child {

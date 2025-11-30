@@ -204,7 +204,7 @@ export class Messages extends MessagesBase {
       this.messageStyles?.default);
     MessageStyleUtils.applyCustomStylesToElements(messageElements, false, fontElementStyles);
     MessageStyleUtils.applyCustomStylesToElements(messageElements, false, this.messageStyles?.error);
-    if (!isTop) this.elementRef.appendChild(outerContainer);
+    if (!isTop) this.appendMessageBeforeSpacer(outerContainer);
     if (this.textToSpeech) TextToSpeech.speak(text, this.textToSpeech);
     this._onError?.(text);
   }
@@ -270,7 +270,7 @@ export class Messages extends MessagesBase {
     const messageElements = html
       ? HTMLMessages.createElements(this, html, MessageUtils.AI_ROLE, false)
       : this.addDefaultLoadingMessage();
-    this.elementRef.appendChild(messageElements.outerContainer);
+    this.appendMessageBeforeSpacer(messageElements.outerContainer);
     messageElements.bubbleElement.classList.add(LoadingStyle.BUBBLE_CLASS);
     this.applyCustomStyles(messageElements, MessageUtils.AI_ROLE, false, this.messageStyles?.loading?.message?.styles);
     ElementUtils.scrollToBottom(this.elementRef);
@@ -344,6 +344,8 @@ export class Messages extends MessagesBase {
     }
     this.messages.splice(0, this.messages.length);
     this.textElementsToText = retainedTextElemenets;
+    // Remove scroll spacer when clearing messages
+    this.removeScrollSpacer();
     this._onClearMessages?.();
     delete serviceIO.sessionId;
   }

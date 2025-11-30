@@ -31,4 +31,8 @@ export class ElementUtils {
   public static scrollToTop(element: HTMLElement) {
     element.scrollTop = 0;
   }
+
+  public static scrollToElement(container: HTMLElement, element: HTMLElement) {
+    container.scrollTop = element.offsetTop;
+  }
 }
